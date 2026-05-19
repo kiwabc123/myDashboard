@@ -53,8 +53,19 @@ class GitHubClient {
       const response = await this.octokit.rest.users.getByUsername({
         username,
       });
+      const followers = response.data.followers ?? 0;
+      console.log('[GitHub Client] User response:', {
+        login: response.data.login,
+        followers,
+        public_repos: response.data.public_repos,
+        full_data: JSON.stringify({
+          followers: response.data.followers,
+          public_repos: response.data.public_repos,
+          public_gists: response.data.public_gists,
+        }),
+      });
       return {
-        followers: response.data.followers ?? 0,
+        followers,
         rateLimit: this.extractRateLimit(response.headers),
       };
     } catch (error) {
@@ -91,19 +102,34 @@ class GitHubClient {
   }
 
   /**
-   * Search commits by author and date
+   * Search all commits by author
    */
   async getCommitsToday(username: string) {
     try {
-      const today = new Date().toISOString().split('T')[0];
+      // Search all commits by author (no date filter) for comprehensive stats
+      const query = `author:${username}`;
+      console.log('[GitHub Client] Fetching commits with query:', query);
       const response = await this.octokit.rest.search.commits({
-        q: `author:${username} committer-date:>=${today}`,
+        q: query,
+      });
+      const totalCount = response.data.total_count ?? 0;
+      console.log('[GitHub Client] Commits response:', {
+        query,
+        total_count: totalCount,
+        items_count: response.data.items?.length ?? 0,
+        full_response: JSON.stringify({
+          total_count: response.data.total_count,
+          incomplete_results: response.data.incomplete_results,
+          items_length: response.data.items?.length ?? 0,
+        }),
       });
       return {
-        total: response.data.total_count ?? 0,
+        total: totalCount,
         rateLimit: this.extractRateLimit(response.headers),
       };
     } catch (error) {
+      const errMsg = error instanceof Error ? error.message : String(error);
+      console.error('[GitHub Client] Commits fetch failed:', errMsg);
       throw new GitHubClientError(
         `Failed to fetch commits for ${username}`,
         'COMMITS_FETCH_ERROR',
@@ -113,19 +139,35 @@ class GitHubClient {
   }
 
   /**
-   * Search open pull requests
+   * Search all pull requests by author
    */
   async getOpenPullRequests(username: string) {
     try {
+      // Search all PRs by author (no date filter) for comprehensive stats
+      const query = `is:pr author:${username}`;
+      console.log('[GitHub Client] Fetching PRs with query:', query);
       const response =
         await this.octokit.rest.search.issuesAndPullRequests({
-          q: `is:pr is:open author:${username}`,
+          q: query,
         });
+      const totalCount = response.data.total_count ?? 0;
+      console.log('[GitHub Client] PRs response:', {
+        query,
+        total_count: totalCount,
+        items_count: response.data.items?.length ?? 0,
+        full_response: JSON.stringify({
+          total_count: response.data.total_count,
+          incomplete_results: response.data.incomplete_results,
+          items_length: response.data.items?.length ?? 0,
+        }),
+      });
       return {
-        total: response.data.total_count ?? 0,
+        total: totalCount,
         rateLimit: this.extractRateLimit(response.headers),
       };
     } catch (error) {
+      const errMsg = error instanceof Error ? error.message : String(error);
+      console.error('[GitHub Client] PRs fetch failed:', errMsg);
       throw new GitHubClientError(
         `Failed to fetch PRs for ${username}`,
         'PRS_FETCH_ERROR',
@@ -135,19 +177,35 @@ class GitHubClient {
   }
 
   /**
-   * Search open issues
+   * Search all issues by author
    */
   async getOpenIssues(username: string) {
     try {
+      // Search all issues by author (no date filter) for comprehensive stats
+      const query = `is:issue author:${username}`;
+      console.log('[GitHub Client] Fetching issues with query:', query);
       const response =
         await this.octokit.rest.search.issuesAndPullRequests({
-          q: `is:issue is:open author:${username}`,
+          q: query,
         });
+      const totalCount = response.data.total_count ?? 0;
+      console.log('[GitHub Client] Issues response:', {
+        query,
+        total_count: totalCount,
+        items_count: response.data.items?.length ?? 0,
+        full_response: JSON.stringify({
+          total_count: response.data.total_count,
+          incomplete_results: response.data.incomplete_results,
+          items_length: response.data.items?.length ?? 0,
+        }),
+      });
       return {
-        total: response.data.total_count ?? 0,
+        total: totalCount,
         rateLimit: this.extractRateLimit(response.headers),
       };
     } catch (error) {
+      const errMsg = error instanceof Error ? error.message : String(error);
+      console.error('[GitHub Client] Issues fetch failed:', errMsg);
       throw new GitHubClientError(
         `Failed to fetch issues for ${username}`,
         'ISSUES_FETCH_ERROR',
